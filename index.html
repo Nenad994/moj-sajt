@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Fitness Programi</title>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+    const supabase = createClient('sb_publishable_ESmRTWjsOW4PK-nD1cZqsg_wGWd_vUX', 'sb_secret__rqlED14vSetYYMzeP-NpQ_V79oFC6l')
+    window.supabase = supabase
+  </script>
+  <style>
+    body { font-family: Arial; text-align: center; margin-top: 100px; background: #f4f4f4; }
+    input, button { padding: 10px; margin: 10px; font-size: 18px; width: 300px; }
+    button { background: #00cc00; color: white; border: none; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Dobrodošao</h1>
+  <input type="email" id="email" placeholder="Email"><br>
+  <input type="password" id="password" placeholder="Lozinka"><br>
+  <button onclick="login()">Uloguj se</button><br><br>
+  <button onclick="register()" style="background:#0066ff;">Registruj se</button>
+
+  <script>
+    async function login() {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value
+      })
+      if (error) alert(error.message)
+      else location.href = 'dashboard.html'
+    }
+
+    async function register() {
+      const { error } = await supabase.auth.signUp({
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value
+      })
+      if (error) alert(error.message)
+      else alert('Registracija uspešna! Sada se uloguj.')
+    }
+  </script>
+</body>
+</html>

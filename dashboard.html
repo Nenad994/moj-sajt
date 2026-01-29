@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moj Plan</title>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+    const supabase = createClient('sb_publishable_ESmRTWjsOW4PK-nD1cZqsg_wGWd_vUX', 'sb_secret__rqlED14vSetYYMzeP-NpQ_V79oFC6l')
+    window.supabase = supabase
+  </script>
+  <style> body {font-family: Arial; padding: 20px; background: #f4f4f4;} button {margin: 10px; padding: 10px;} </style>
+</head>
+<body>
+  <h1>Dobrodošao <span id="ime"></span>!</h1>
+  <button onclick="supabase.auth.signOut().then(()=>location.href='index.html')">Izloguj se</button><br><br>
+
+  <div id="admin-panel" style="display:none; background:#ffebcc; padding:20px; border:1px solid orange;">
+    <h2>ADMIN PANEL</h2>
+    <select id="korisnici"></select><br><br>
+    <textarea id="novi-trening" placeholder="Ovde stavi HTML treninga" rows="10" style="width:90%;"></textarea><br><br>
+    <textarea id="nova-ishrana" placeholder="Ovde stavi HTML ishrane" rows="10" style="width:90%;"></textarea><br><br>
+    <button onclick="sacuvajPlan()">Sačuvaj plan za izabranog korisnika</button>
+  </div>
+
+  <div id="korisnik-plan">
+    <h2>Tvoj trenutni trening:</h2>
+    <div id="trening"></div>
+    <h2>Tvoja trenutna ishrana:</h2>
+    <div id="ishrana"></div>
+  </div>
+
+<script>
+async function start() {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) location.href = 'index.html'
+
+  // uzmi profil
+  const { data: profil } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+  document.getElementById('ime').innerText = profil.full_name || user.email
+
+  // ako je admin – prikaži admin panel
+  if (profil.role === 'admin') {
+    document.getElementById('admin-panel').style.display = 'block'
+    ucitajKorisnike()
+  }
+
+  // učitaj plan korisnika
+  const { data: plan } = await supabase.from('planovi').select('*').eq('user_id', user.id).single()
+  if (plan) {
+    document.getElementById('trening').innerHTML = plan.trening_html || 'Nema još treninga.'
+    document.getElementById('ishrana').innerHTML = plan.ishrana_html || 'Nema još ishrane.'
+  }
+}
+
+async function ucitajKorisnike() {
+  const { data } = await supabase.from('profiles').select('id, email, full_name')
+  const select = document.getElementById('korisnici')
+  select.innerHTML = ''
+  data.forEach(k => {
+    const opt = document.createElement('option')
+    opt.value = k.id
+    opt.text = k.full_name || k.email
+    select.appendChild(opt)
+  })
+}
+
+async function sacuvajPlan() {
+  const userId = document.getElementById('korisnici').value
+  const trening = document.getElementById('novi-trening').value
+  const ishrana = document.getElementById('nova-ishrana').value
+
+  await supabase.from('planovi').upsert({
+    user_id: userId,
+    trening_html: trening,
+    ishrana_html: ishrana
+  })
+  alert('Plan sačuvan!')
+}
+
+start()
+</script>
+</body>
+</html>
